@@ -1,35 +1,45 @@
-name: Deploy React to EC2
+name: Deploy Next.js to EC2
 
 on:
   push:
-    branches: [ dev ]
+    branches:
+      - main
 
 jobs:
   deploy:
-    name: Build & Deploy to EC2
     runs-on: ubuntu-latest
 
     steps:
+      # 1️⃣ Checkout code
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
+      # 2️⃣ Set up Node.js
       - name: Setup Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
 
-      - name: Install dependencies
-        run: npm install
+      # 3️⃣ Install dependencies and build
+      - name: Install and Build
+        run: |
+          npm install
+          npm run build
 
-      - name: Build React App
-        run: npm run build
-
-      - name: Upload build to EC2
-        uses: appleboy/scp-action@v0.1.7
+      # 4️⃣ Deploy to EC2
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
-          username: ec2-user
+          username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_KEY }}
-          source: "dist/*"
-          target: "/var/www/activity-ui"
-          strip_components: 1
+          script: |
+            cd ${{ secrets.APP_PATH }}
+            git fetch --all
+            git reset --hard origin/main
+            npm install
+            npm run build
+            # Restart PM2 using npx for local next binary
+            pm2 delete nextjs-app || true
+            pm2 start npx --name "nextjs-app" -- next start -p 3000
+            pm2 save

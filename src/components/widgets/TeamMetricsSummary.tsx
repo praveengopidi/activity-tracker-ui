@@ -1,4 +1,4 @@
-import { TicketCheck, GitPullRequest, AlertTriangle, AlertOctagon, TrendingUp, TrendingDown } from "lucide-react";
+import { TicketCheck, GitPullRequest, GitCommit, AlertTriangle, AlertOctagon, TrendingUp, TrendingDown } from "lucide-react";
 import { useGetTeamInsightsQuery, useGetGitRecentQuery } from "@/store/api";
 
 interface MetricCardProps {
@@ -49,6 +49,13 @@ export function TeamMetricsSummary({ isPersonal = false }: TeamMetricsSummaryPro
 
   const prefix = isPersonal ? "My " : "Total ";
   
+  const commitsCount = gitData?.recent_commits?.length || 0;
+  const prsCount = gitData?.recent_pull_requests?.length || 0;
+  const combinedCommitsPRsDelta = teamInsights?.team_metrics_summary?.commits_prs 
+    ? parseDeltaPercent(teamInsights.team_metrics_summary.commits_prs.delta_percent)
+    : 0;
+  const combinedCommitsPRsComparison = teamInsights?.team_metrics_summary?.commits_prs?.comparison || "vs last week";
+  
   const metrics = teamInsights?.team_metrics_summary ? [
     {
       icon: <TicketCheck className="h-5 w-5 text-primary" />,
@@ -59,12 +66,20 @@ export function TeamMetricsSummary({ isPersonal = false }: TeamMetricsSummaryPro
       colorClass: "bg-primary/10",
     },
     {
-      icon: <GitPullRequest className="h-5 w-5 text-success" />,
-      label: "Commits & PRs",
-      value: teamInsights.team_metrics_summary.commits_prs.count,
-      change: parseDeltaPercent(teamInsights.team_metrics_summary.commits_prs.delta_percent),
-      changeLabel: teamInsights.team_metrics_summary.commits_prs.comparison,
+      icon: <GitCommit className="h-5 w-5 text-success" />,
+      label: `${prefix}Commits`,
+      value: commitsCount,
+      change: combinedCommitsPRsDelta,
+      changeLabel: combinedCommitsPRsComparison,
       colorClass: "bg-success/10",
+    },
+    {
+      icon: <GitPullRequest className="h-5 w-5 text-primary" />,
+      label: `${prefix}Pull Requests`,
+      value: prsCount,
+      change: combinedCommitsPRsDelta,
+      changeLabel: combinedCommitsPRsComparison,
+      colorClass: "bg-primary/10",
     },
     {
       icon: <AlertTriangle className="h-5 w-5 text-warning" />,

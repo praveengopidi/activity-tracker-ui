@@ -14,8 +14,6 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
-// test ccd
-
 const App = () => (
   <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
     <Provider store={store}>

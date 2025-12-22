@@ -42,7 +42,19 @@ function calculateLoad(openIssues: number, highPriorityIssues: number): number {
 export function WorkloadDistribution() {
   const { data: workloadData, isLoading } = useGetWorkloadDistributionQuery();
   
-  const teamMembers: TeamMember[] = (workloadData || []).map((item) => {
+  let workloadArray: any[] = [];
+  if (Array.isArray(workloadData)) {
+    workloadArray = workloadData;
+  } else if (workloadData && typeof workloadData === 'object') {
+    const dataObj = workloadData as any;
+    if (Array.isArray(dataObj.data)) {
+      workloadArray = dataObj.data;
+    } else if (Array.isArray(dataObj.workload)) {
+      workloadArray = dataObj.workload;
+    }
+  }
+  
+  const teamMembers: TeamMember[] = workloadArray.map((item) => {
     const load = calculateLoad(item.open_issues, item.high_priority_issues);
     return {
       id: item.user_id,
@@ -83,7 +95,7 @@ export function WorkloadDistribution() {
       <div className="flex items-center justify-between mb-4">
         <h2 className="widget-title mb-0">
           <Users className="h-4 w-4 text-primary" />
-          Workload Distribution
+          Sprint Load Overview
         </h2>
         {overloadedCount > 0 && (
           <Badge variant="outline" className="text-[10px] gap-1 priority-high">
@@ -100,7 +112,7 @@ export function WorkloadDistribution() {
           </div>
         ) : teamMembers.length === 0 ? (
           <div className="text-sm text-muted-foreground p-3 text-center">
-            Workload distribution data not available
+          Sprint Load Overview data not available
           </div>
         ) : (
           teamMembers.map((member) => (

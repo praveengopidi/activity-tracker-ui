@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Clock, GitBranch, TicketCheck } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Clock, GitBranch, TicketCheck, GitCommit } from "lucide-react";
 import { useGetRecentActivityQuery, useGetGitRecentQuery } from "@/store/api";
 import { formatDistanceToNow } from "date-fns";
 
@@ -73,16 +74,28 @@ export function CurrentWorkSnapshot({ isPersonal = false }: CurrentWorkSnapshotP
     lastUpdate: formatTimeAgo(item.timestamp),
   })) || [];
 
-  const prItems: WorkItem[] = gitData?.recent_pull_requests?.slice(0, 3).map((pr) => ({
+  const prItems: WorkItem[] = gitData?.recent_pull_requests?.slice(0, 5).map((pr) => ({
     id: `#${pr.pr_number}`,
     title: pr.title,
     priority: pr.state === "open" ? "high" : "medium",
     assignee: {
-      name: pr.author_login,
-      initials: getInitials(pr.author_login),
+      name: pr.author_login || "Unknown",
+      initials: getInitials(pr.author_login || "Unknown"),
     },
     status: pr.state === "open" ? "Open" : pr.merged ? "Merged" : "Closed",
     lastUpdate: formatTimeAgo(pr.timestamp),
+  })) || [];
+
+  const commitItems: WorkItem[] = gitData?.recent_commits?.slice(0, 5).map((commit) => ({
+    id: commit.commit_sha?.substring(0, 7) || "N/A",
+    title: commit.message || "Commit",
+    priority: "medium" as const,
+    assignee: {
+      name: commit.author_email?.split("@")[0] || "Unknown",
+      initials: getInitials(commit.author_email?.split("@")[0] || "Unknown"),
+    },
+    status: commit.repo?.split("/").pop() || "repo",
+    lastUpdate: formatTimeAgo(commit.timestamp),
   })) || [];
 
   const isLoading = jiraLoading || gitLoading;
@@ -131,15 +144,42 @@ export function CurrentWorkSnapshot({ isPersonal = false }: CurrentWorkSnapshotP
       {isLoading ? (
         <div className="text-sm text-muted-foreground p-3">Loading work items...</div>
       ) : (
-        <div className="grid md:grid-cols-2 gap-6">
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <TicketCheck className="h-4 w-4 text-primary" />
-              <span className="text-sm font-medium text-foreground">Jira Items</span>
-              <Badge variant="secondary" className="text-[10px]">{jiraItems.length}</Badge>
-            </div>
+        <Tabs defaultValue="jira" className="w-full">
+          <div className="glass-card rounded-xl p-1.5 w-full mb-4">
+            <TabsList className="w-full grid grid-cols-3 h-auto bg-transparent border-0 shadow-none p-0 gap-1">
+              <TabsTrigger 
+                value="jira" 
+                className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm h-9 data-[state=inactive]:bg-transparent data-[state=inactive]:text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <TicketCheck className="h-4 w-4" />
+                <span className="hidden sm:inline">Jira Tickets</span>
+                <span className="sm:hidden">Jira</span>
+                <Badge variant="secondary" className="text-[10px] ml-1">{jiraItems.length}</Badge>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="commits" 
+                className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm h-9 data-[state=inactive]:bg-transparent data-[state=inactive]:text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <GitCommit className="h-4 w-4" />
+                <span className="hidden sm:inline">Commits</span>
+                <span className="sm:hidden">Commits</span>
+                <Badge variant="secondary" className="text-[10px] ml-1">{commitItems.length}</Badge>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="prs" 
+                className="flex items-center justify-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm h-9 data-[state=inactive]:bg-transparent data-[state=inactive]:text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <GitBranch className="h-4 w-4" />
+                <span className="hidden sm:inline">Pull Requests</span>
+                <span className="sm:hidden">PRs</span>
+                <Badge variant="secondary" className="text-[10px] ml-1">{prItems.length}</Badge>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="jira" className="mt-0">
             {jiraItems.length === 0 ? (
-              <div className="text-sm text-muted-foreground p-3">No Jira items</div>
+              <div className="text-sm text-muted-foreground p-3 text-center">No Jira items</div>
             ) : (
               <div className="space-y-1">
                 {jiraItems.map((item) => (
@@ -147,16 +187,23 @@ export function CurrentWorkSnapshot({ isPersonal = false }: CurrentWorkSnapshotP
                 ))}
               </div>
             )}
-          </div>
+          </TabsContent>
 
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <GitBranch className="h-4 w-4 text-success" />
-              <span className="text-sm font-medium text-foreground">GitHub PR/Commits</span>
-              <Badge variant="secondary" className="text-[10px]">{prItems.length}</Badge>
-            </div>
+          <TabsContent value="commits" className="mt-0">
+            {commitItems.length === 0 ? (
+              <div className="text-sm text-muted-foreground p-3 text-center">No commits</div>
+            ) : (
+              <div className="space-y-1">
+                {commitItems.map((item) => (
+                  <WorkItemRow key={item.id} item={item} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="prs" className="mt-0">
             {prItems.length === 0 ? (
-              <div className="text-sm text-muted-foreground p-3">No pull requests</div>
+              <div className="text-sm text-muted-foreground p-3 text-center">No pull requests</div>
             ) : (
               <div className="space-y-1">
                 {prItems.map((item) => (
@@ -164,8 +211,8 @@ export function CurrentWorkSnapshot({ isPersonal = false }: CurrentWorkSnapshotP
                 ))}
               </div>
             )}
-          </div>
-        </div>
+          </TabsContent>
+        </Tabs>
       )}
     </div>
   );

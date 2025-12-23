@@ -143,7 +143,32 @@ export interface WorkloadItem {
   max_idle_days: number;
 }
 
-export type WorkloadDistributionResponse = WorkloadItem[];
+export interface FocusToday {
+  active_jira_tickets: number;
+  high_priority_tickets: number;
+  prs_awaiting_review: number;
+  subtasks: number;
+}
+
+export interface SprintLoadOverviewItem {
+  name: string;
+  role: string;
+  assigned_story_points: number;
+  avg_story_points_last_3_sprints: number;
+  load_label: string;
+  tooltip: string;
+  focus_today: FocusToday;
+}
+
+export interface SprintLoadSummary {
+  overloaded_count: number | null;
+}
+
+export interface WorkloadDistributionResponse {
+  sprint_load_overview: SprintLoadOverviewItem[];
+  summary: SprintLoadSummary;
+  ai_suggestion: string;
+}
 
 export interface LoginRequest {
   email: string;
